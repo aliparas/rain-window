@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A window in the rain</title>
+<!-- A window in the rain. Made with code by @aliparas122. Write on the foggy glass with your finger. -->
+</head><body><script type="module">
+import { credit, line, button, chime, whoosh, fonts, ease, clamp, mix, filming } from './kit/kit.js';
+import { stage, glow, sky } from './kit/stage.js';
+await fonts;
+const can = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, w | 0); c.height = Math.max(1, h | 0); return [c, c.getContext('2d')]; };
+let town, tg, soft, sg, fog, fg, pane, pg, drops = [], beads = [], lampOn = 0, lampAt = -1, wrote = [], bokeh = [], lastPt, q = .5;
+let seed = 5; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+function build(W, H) {
+  seed = 5; [town, tg] = can(W * 1.5, H * 1.5); [soft, sg] = can(W / 7, H / 7); const F = Math.min(S.D, 1.6); [fog, fg] = can(W * F, H * F); fog.F = F; [pane, pg] = can(W * S.D, H * S.D); mist(fg, 1);
+  bokeh = Array.from({ length: 120 }, () => ({ x: R(), y: .28 + R() ** .8 * .56, r: 4 + R() * 13, c: ['#ffb45e', '#ffd9a0', '#ff7a5a', '#7ab8ff', '#ffe9c9', '#5ad0c0', '#ff5a78'][R() * 7 | 0], p: R() * 9, v: R() < .22 ? (R() < .5 ? -1 : 1) * (.012 + R() * .02) : 0 }));
+  beads = Array.from({ length: Math.round(W * H / 1500) }, () => ({ x: R() * W, y: R() * H, r: .8 + R() ** 3 * 3.6 })); drops = Array.from({ length: 8 }, () => fresh(W, H, R() * H));
+}
+const fresh = (W, H, y = -8) => ({ x: R() * W, y, r: 3.2 + R() * 4.2, v: 0, wait: R() * 3, w: R() * 9 });
+function mist(g, a) { const c = g.canvas; g.globalCompositeOperation = 'source-over'; g.globalAlpha = a; const l = g.createLinearGradient(0, 0, 0, c.height); l.addColorStop(0, 'rgb(150,166,190)'); l.addColorStop(1, 'rgb(172,170,180)'); g.fillStyle = l; g.fillRect(0, 0, c.width, c.height); g.globalAlpha = 1; }
+const wipe = (x0, y0, x1, y1, w, a = 1) => { const F = fog.F; fg.globalCompositeOperation = 'destination-out'; fg.lineCap = 'round'; fg.lineJoin = 'round'; fg.globalAlpha = a; fg.lineWidth = w * F; fg.beginPath(); fg.moveTo(x0 * F, y0 * F); fg.lineTo(x1 * F + .01, y1 * F); fg.stroke(); fg.globalAlpha = 1; fg.globalCompositeOperation = 'source-over'; };
+function write(text, y = .4, size = 96, sec = 2.2) { wrote.push({ text, y, size, sec, t: S.t, x: 0 }); line(''); }
+const S = stage((g, t, dt, W, H) => {
+  // outside: a wet street at night
+  const T = tg, k = 1.5; T.setTransform(k, 0, 0, k, 0, 0); sky(T, W, H, [0, '#16224a'], [.45, '#364478'], [.62, '#6a4c68'], [.63, '#1a1a2c'], [1, '#0b0c18']);
+  T.fillStyle = '#0c1024'; for (let i = 0; i < 14; i++) { const h = H * (.12 + (i * 37 % 100) / 100 * .24); T.fillRect(i / 13 * W - 26, H * .63 - h, 48, h); }
+  T.globalCompositeOperation = 'lighter'; for (const b of bokeh) { b.x = ((b.x + b.v * dt) % 1.1 + 1.1) % 1.1; const x = b.x * W, y = b.v ? H * .66 + b.r : b.y * H, a = .55 + .25 * Math.sin(t * 1.2 + b.p); T.globalAlpha = a * .5; T.fillStyle = b.c; T.beginPath(); T.arc(x, y, b.r, 0, 7); T.fill(); glow(T, x, y, b.r * 2.6, b.c, a * .35); if (y > H * .5) for (let i = 1; i < 5; i++) glow(T, x + Math.sin(t * 2 + i + b.p) * 3, H * .68 + i * H * .05, b.r * 1.8, b.c, a * .16); }
+  // somebody under a street lamp, with an umbrella
+  if (lampAt >= 0) lampOn = ease((t - lampAt) / 1.6); const mx = W * .5, my = H * .74, z = Math.min(W / 430, H / 520) * 1.15; if (lampOn > 0) { T.globalAlpha = 1; glow(T, mx + 62 * z, my - 212 * z, 190 * z, '#ffc878', .85 * lampOn); glow(T, mx + 62 * z, my - 212 * z, 40 * z, '#fff0cc', lampOn); glow(T, mx + 20 * z, my + 4 * z, 120 * z, '#ffb45e', .35 * lampOn); T.globalCompositeOperation = 'source-over'; T.save(); T.translate(mx, my); T.scale(z, z); T.globalAlpha = lampOn; T.fillStyle = T.strokeStyle = '#0a0a14'; T.lineWidth = 5; T.beginPath(); T.moveTo(62, 8); T.lineTo(62, -200); T.stroke();
+    const step = Math.sin(t * 1.3) * 1.5; T.beginPath(); T.arc(0, -96 + step, 11, 0, 7); T.fill(); T.beginPath(); T.moveTo(-15, -82 + step); T.quadraticCurveTo(0, -90 + step, 15, -82 + step); T.lineTo(20, -26); T.lineTo(-20, -26); T.fill(); T.fillRect(-12, -28, 8, 34); T.fillRect(4, -28, 8, 34); T.lineWidth = 3.4; T.beginPath(); T.moveTo(13, -66); T.lineTo(24, -84); T.lineTo(22, -140 + step); T.stroke(); T.fillStyle = '#c8263f'; T.beginPath(); T.arc(18, -126 + step, 48, Math.PI, 0); for (let i = 3; i >= 0; i--) T.quadraticCurveTo(18 - 48 + i * 24 + 12, -134 + step, 18 - 48 + i * 24, -126 + step); T.fill(); T.restore(); T.globalCompositeOperation = 'lighter'; }
+  T.globalAlpha = .22; T.strokeStyle = '#bcd0f0'; T.lineWidth = .8; T.beginPath(); for (let i = 0; i < 90; i++) { const x = (i * 73.7 % 100) / 100 * W * 1.1, y = ((i * 41.3 % 100) / 100 * H + t * (520 + i % 7 * 50)) % (H * 1.1) - 20; T.moveTo(x, y); T.lineTo(x - 2.5, y + 19); } T.stroke(); T.globalAlpha = 1; T.globalCompositeOperation = 'source-over';
+  // the glass: clear where a finger or a drop has been
+  sg.imageSmoothingQuality = 'high'; sg.drawImage(town, 0, 0, soft.width, soft.height); g.drawImage(town, 0, 0, W, H); if (dt) mistBack(dt);
+  for (const w of wrote) if (t - w.t < w.sec + .1) { fg.save(); fg.setTransform(fog.F, 0, 0, fog.F, 0, 0); let z = Math.min(w.size, W * .24); fg.font = `${z}px Pen`; const tw = fg.measureText(w.text).width; if (tw > W * .86) { z *= W * .86 / tw; fg.font = `${z}px Pen`; } const ww = fg.measureText(w.text).width, x0 = W / 2 - ww / 2 - 8, p = ease((t - w.t) / w.sec) * (ww + 24); fg.beginPath(); fg.rect(x0, 0, p, H); fg.clip(); fg.globalCompositeOperation = 'destination-out'; fg.textAlign = 'center'; fg.textBaseline = 'middle'; fg.lineWidth = z * .015; fg.lineJoin = 'round'; fg.fillText(w.text, W / 2, H * w.y); fg.strokeText(w.text, W / 2, H * w.y); fg.restore(); if (w.x < p - 26) { w.x = p; if (Math.random() < .22) drops.push({ x: x0 + p, y: H * w.y + z * .3, r: 2.6 + Math.random() * 2, v: 0, wait: 1 + Math.random() * 2, w: 2 }); } }
+  hand(t, W, H); if (S.down && !filming || S.down && S.py) { if (lastPt) wipe(lastPt[0], lastPt[1], S.px, S.py, 15); lastPt = [S.px, S.py]; } else lastPt = null;
+  const P = pg; P.setTransform(1, 0, 0, 1, 0, 0); P.globalCompositeOperation = 'source-over'; P.clearRect(0, 0, pane.width, pane.height); P.drawImage(fog, 0, 0, pane.width, pane.height); P.globalCompositeOperation = 'source-in'; P.imageSmoothingQuality = 'high'; P.drawImage(soft, 0, 0, pane.width, pane.height); P.globalCompositeOperation = 'source-atop'; P.fillStyle = 'rgba(168,184,212,.30)'; P.fillRect(0, 0, pane.width, pane.height); g.drawImage(pane, 0, 0, W, H);
+  for (const d of drops) { d.wait -= dt; if (d.wait < 0) { d.v = mix(d.v, 60 + d.r * 34, dt * 2); if (Math.random() < dt * .8) { d.v *= .1; d.wait = Math.random() * .8; } } else d.v *= .9; const y0 = d.y, x0 = d.x; d.y += d.v * dt; d.x += Math.sin(d.y * .06 + d.w) * d.v * dt * .10; if (d.y > y0 + .05) { wipe(x0, y0, d.x, d.y, d.r * 1.15, .55); if (Math.random() < .05) beads.push({ x: d.x + (Math.random() - .5) * 2, y: y0 - 6, r: .8 + Math.random() * 1.4 }); } }
+  drops = drops.filter(d => d.y < H + 20); while (drops.length < 8) drops.push(fresh(W, H, Math.random() * H * .5)); if (beads.length > W * H / 1200) beads.splice(0, 5);
+  // every drop is a small lens: it shows the street upside down
+  const lens = (x, y, r) => { g.save(); g.beginPath(); g.ellipse(x, y, r, r * 1.18, 0, 0, 7); g.clip(); g.translate(x, y); g.scale(-1, -1); const s = r * 5.5; g.drawImage(town, clamp((x - s) / W) * town.width, clamp((y - s) / H) * town.height, Math.min(town.width * .4, s * 3), Math.min(town.height * .4, s * 3), -r * 1.2, -r * 1.4, r * 2.4, r * 2.8); g.restore(); g.globalAlpha = .5; g.strokeStyle = 'rgba(8,10,24,.8)'; g.lineWidth = r * .22; g.beginPath(); g.ellipse(x, y, r * .95, r * 1.1, 0, Math.PI * 1.05, Math.PI * 1.95); g.stroke(); g.globalAlpha = .85; g.fillStyle = '#fff'; g.beginPath(); g.arc(x - r * .32, y + r * .5, r * .16, 0, 7); g.fill(); g.globalAlpha = 1; };
+  for (const b of beads) if (b.r > 2) lens(b.x, b.y, b.r); else { g.fillStyle = 'rgba(226,236,255,.42)'; g.fillRect(b.x, b.y, b.r, b.r); g.fillStyle = 'rgba(10,14,30,.35)'; g.fillRect(b.x, b.y - b.r * .6, b.r, b.r * .5); } for (const d of drops) lens(d.x, d.y, d.r);
+  // the frame
+  g.fillStyle = '#17110f'; const f = Math.min(W, H) * .022; g.fillRect(0, 0, W, f); g.fillRect(0, 0, f, H); g.fillRect(W - f, 0, f, H); g.fillRect(0, H - f * 2.2, W, f * 2.2); g.fillStyle = 'rgba(255,190,120,.10)'; g.fillRect(f, f, W - 2 * f, 1); g.fillRect(f, H - f * 2.2, W - 2 * f, 1.5);
+}, { back: '#0d1020' });
+// the palm of a hand, wiping in circles until you can see out
+let palm = -1, pp = null; function clear() { palm = S.t; pp = null; whoosh(.25, 1.6, 900, 1500); }
+function hand(t, W, H) { if (palm < 0) return; const k = (t - palm) / 2.4; if (k > 1) { palm = -1; return; } const n = 14; for (let i = 0; i < n; i++) { const q = clamp(k - (1 - i / n) * .012), a = q * 30, r = q ** .7 * Math.min(W * .37, H * .24), p = [W / 2 + Math.cos(a) * r, H * .63 + Math.sin(a) * r * 1.15]; if (pp) wipe(pp[0], pp[1], p[0], p[1], Math.min(W, H) * .13, .5); pp = p; } }
+let back = 0; function mistBack(dt) { back += dt; if (back > .5) { mist(fg, .03); back = 0; } }
+function come() { lampAt = S.t; whoosh(.3, 2, 160, 700); for (let i = 0; i < 8; i++) chime(i, .4, .3 + i * .16); }
+function again() { lampAt = -1; lampOn = 0; wrote = []; palm = -1; S.restart(); build(S.W, S.H); line(filming ? '' : 'Write something', { size: 30, at: '9%', hold: 6 }); }
+credit(); button('Come home', () => { if (lampAt >= 0) return again(); write('come home', .17, 96, 2); setTimeout(come, 2400); setTimeout(clear, 3600); }); S.onSize(build); S.start(); again();
+window.site = { write, come, clear, again, wipe, S };
+</script></body></html>
